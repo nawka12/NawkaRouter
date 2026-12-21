@@ -9,7 +9,8 @@ A Claude Code plugin that lets your main model hand each task to the cheapest mo
 | Routing policy | `ROUTING.md`, injected by a `SessionStart` hook | Rung table, the break-even rule for choosing a starting rung, a brief template, and the escalation path |
 | Per-prompt nudge | `UserPromptSubmit` hook (one line) | Reminds the model to route before working. Without it, Sonnet knew the policy but still did tasks itself |
 | Rungs | `agents/*.md` | Subagents with the model and effort fixed in frontmatter: `haiku`, `sonnet-high`, `opus-medium`, `opus-high`, `opus-xhigh` |
-| Max guard | `PreToolUse` hook on `Agent` | Blocks any spawn that requests `effort: max` |
+| Max guard | `PreToolUse` hook on `Agent` and T3's `delegate_task` | Blocks any spawn that requests max effort (`effort: max`, `variant: max`, `ultrathink`) |
+| Other providers (T3 Code only) | `PROVIDERS.md`, injected only when `T3CODE_THREAD_ID` is set | Maps enabled non-Claude models (DeepSeek via OpenCode, Gemini via Antigravity) onto the rungs, so work runs on another provider's quota instead of your Claude limits. See [Other providers](#other-providers-t3-code) |
 | Fable advisor (optional add-on) | `fable/` (separate plugin `nawka-fable`) | Fable 5.2 @ high that advises the main thread on hard calls. It has no access to the codebase. See [Fable advisor](#fable-advisor-optional) |
 
 Delegation always goes down and escalation always goes up. A rung may hand mechanical sub-pieces to cheaper rungs (by default Claude Code allows subagents up to three layers below the main conversation; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` changes that), but it never spawns its own rung or a stronger one. Instead it replies `ESCALATE:` with its findings, and the main thread picks the next rung. Haiku has no `Agent` tool.
@@ -54,6 +55,28 @@ claude plugin enable nawka-fable@nawka    # turn back on
 When the add-on is off, the advisor agent and its policy section (`fable/ADVISOR.md`) don't load, so the main model never sees it. When it's on, the policy has the main thread consult it before committing to an expensive-to-undo design, after opus-high or opus-xhigh fails with no clear root cause, or to review a risky plan or diff.
 
 Why high effort: on the AA Intelligence Index v5.0.1, Fable 5.2 scores 62 at high ($9.08/task) and 62 at xhigh ($14.83/task), so xhigh costs 63% more for the same score. Max scores 65 at $26.54 and is banned like every max. Opus 5.5's best score on that index is 59, at max. AA doesn't list Fable 5.2 at medium. These numbers are from index v5.0.1; the table below uses an earlier index version, so don't compare scores across the two.
+
+## Other providers (T3 Code)
+
+T3 Code can run a child agent on another provider's model (`mcp__t3-code__delegate_task`). That work draws on the other provider's quota or bill, not your Claude usage limits. When the session runs inside T3 Code (`T3CODE_THREAD_ID` is set), the `SessionStart` hook also injects `PROVIDERS.md`, which tells the main model which external model can stand in for each rung:
+
+| Instead of | External model @ setting | AA Intelligence v5.1 | Claude rung on v5.1 |
+|---|---|---|---|
+| `haiku` (small code tasks with a check) | DeepSeek V4.1 Flash 1214 @ high (OpenCode, free tier is zero-retention) | 36 | 22 |
+| `sonnet-high` | Gemini Helium @ medium (Antigravity) | 40 | 38 |
+| `opus-medium` / `opus-high` | Gemini Helium @ high | 50 | 45 / 48 |
+| `opus-xhigh` | Gemini Helium @ xhigh | 55 (Terminal-Bench 4.1: 61.6%) | 54 (59.6%) |
+
+Every score in this table, the Claude rungs included, comes from AA Intelligence Index v5.1, so it can't be compared with the tables above, which use older index versions. Gemini Hydrogen is left out because Helium has the same price and scores higher at every level. DeepSeek V4 Pro is left out because AA has no v5.1 score for it. No local bench has been run on these models.
+
+The rules the policy adds:
+- **Only enabled providers.** The main model calls `orchestrator_capabilities` once per session and uses only providers that can run cross-provider child tasks. A provider you haven't enabled in T3 is never used, and other Claude instances count as Claude.
+- **External first at covered tiers.** A failed external attempt costs only the main thread's review turns, so it goes first. Quick searches and check runs stay on native `haiku`, because a T3 child answers asynchronously.
+- **Escalation:** DeepSeek Flash → Helium medium → Helium high → Helium xhigh → `opus-xhigh` → ask you. If a provider is disabled, out of quota or erroring, that step uses its Claude rung instead.
+- **A contract in every brief.** The child sees only its task, not the rung instructions, so every brief starts with a short contract: verify with the check, don't spawn agents, and reply `ESCALATE:` when stuck.
+- **Privacy.** Some free OpenCode models train on what you send. The policy keeps private code away from them.
+
+To add a model, find its AA Intelligence Index v5.1 score. It can stand in for any Claude rung whose v5.1 score it matches or beats. Add a row to `PROVIDERS.md`. Outside T3 Code nothing changes.
 
 ## The data behind the rungs
 

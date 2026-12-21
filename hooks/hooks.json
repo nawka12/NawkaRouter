@@ -5,18 +5,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/ROUTING.md\""
+            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/ROUTING.md\"; [ -z \"$T3CODE_THREAD_ID\" ] || cat \"${CLAUDE_PLUGIN_ROOT}/PROVIDERS.md\""
           }
         ]
       }
     ],
     "PreToolUse": [
       {
-        "matcher": "Agent",
+        "matcher": "Agent|mcp__t3-code__delegate_task",
         "hooks": [
           {
             "type": "command",
-            "command": "grep -Eq '\"effort\"[[:space:]]*:[[:space:]]*\"max\"' && { echo 'nawka-router: effort max is banned. Top rung is nawka-router:opus-xhigh; if that failed, ask the user.' >&2; exit 2; }; exit 0"
+            "command": "grep -Eq '\"(effort|variant|thought_level)\"[[:space:]]*:[[:space:]]*\"(max|ultrathink)\"' && { echo 'nawka-router: max effort (effort/variant max, ultrathink) is banned. Top rung is nawka-router:opus-xhigh; if that failed, ask the user.' >&2; exit 2; }; exit 0"
           }
         ]
       }
@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'nawka-router: if this needs more than two tool calls, pick a rung first (haiku, sonnet-high, opus-medium, opus-high, opus-xhigh) per the routing policy; delegate instead of doing it yourself.'"
+            "command": "m='nawka-router: if this needs more than two tool calls, pick a rung first (haiku, sonnet-high, opus-medium, opus-high, opus-xhigh'; [ -z \"$T3CODE_THREAD_ID\" ] || m=\"$m, or an external model from the provider table\"; echo \"$m) per the routing policy; delegate instead of doing it yourself.\""
           }
         ]
       }
