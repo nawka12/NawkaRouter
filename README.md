@@ -9,8 +9,8 @@ A Claude Code plugin that lets your main model hand each task to the cheapest mo
 | Routing policy | `ROUTING.md`, injected by a `SessionStart` hook | Rung table, the break-even rule for choosing a starting rung, a brief template, and the escalation path |
 | Per-prompt nudge | `UserPromptSubmit` hook (one line) | Reminds the model to route before working. Without it, Sonnet knew the policy but still did tasks itself |
 | Rungs | `agents/*.md` | Subagents with the model and effort fixed in frontmatter: `haiku`, `sonnet-high`, `opus-medium`, `opus-high`, `opus-xhigh` |
-| Max guard | `PreToolUse` hook on `Agent` and T3's `delegate_task` | Blocks any spawn that requests max effort (`effort: max`, `variant: max`, `ultrathink`) |
-| Other providers (T3 Code only) | `PROVIDERS.md`, injected only when `T3CODE_THREAD_ID` is set | Maps enabled non-Claude models (DeepSeek via OpenCode, Gemini via Antigravity) onto the rungs, so work runs on another provider's quota instead of your Claude limits. See [Other providers](#other-providers-t3-code) |
+| Max guard | `PreToolUse` hook on `Agent` and T3's `delegate_task` | Blocks any spawn that requests max effort (`effort`, `reasoningEffort` or `variant` set to `max`, or `ultrathink`) |
+| Other providers (T3 Code only) | `PROVIDERS.md`, injected only when `T3CODE_THREAD_ID` is set | Maps enabled non-Claude models (ChatGPT via Codex, Gemini via Antigravity, DeepSeek via OpenCode) onto the rungs, so work runs on another provider's quota instead of your Claude limits. See [Other providers](#other-providers-t3-code) |
 | Fable advisor (optional add-on) | `fable/` (separate plugin `nawka-fable`) | Fable 5.2 @ high that advises the main thread on hard calls. It has no access to the codebase. See [Fable advisor](#fable-advisor-optional) |
 
 Delegation always goes down and escalation always goes up. A rung may hand mechanical sub-pieces to cheaper rungs (by default Claude Code allows subagents up to three layers below the main conversation; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` changes that), but it never spawns its own rung or a stronger one. Instead it replies `ESCALATE:` with its findings, and the main thread picks the next rung. Haiku has no `Agent` tool.
@@ -58,26 +58,29 @@ Why high effort: on the AA Intelligence Index v5.1, Fable 5.2 scores 58 at high 
 
 ## Other providers (T3 Code)
 
-T3 Code can run a child agent on another provider's model (`mcp__t3-code__delegate_task`). That work draws on the other provider's quota or bill, not your Claude usage limits. When the session runs inside T3 Code (`T3CODE_THREAD_ID` is set), the `SessionStart` hook also injects `PROVIDERS.md`, which tells the main model which external model can stand in for each rung:
+T3 Code can run a child agent on another provider's model (`mcp__t3-code__delegate_task`). That work draws on the other provider's quota or bill, not your Claude usage limits. When the session runs inside T3 Code (`T3CODE_THREAD_ID` is set), the `SessionStart` hook also injects `PROVIDERS.md`. For each Claude rung it names one model per provider family: the family's lowest setting that matches or beats the rung on AA Intelligence Index v5.1.
 
-| Instead of | External model @ setting | AA Intelligence v5.1 | Claude rung on v5.1 |
-|---|---|---|---|
-| `haiku` (small code tasks with a check) | DeepSeek V4.1 Flash 1214 @ high (OpenCode, free tier is zero-retention) | 36 | 22 |
-| `sonnet-high` | Gemini Helium @ medium (Antigravity) | 40 | 38 |
-| `opus-medium` / `opus-high` | Gemini Helium @ high | 50 | 45 / 48 |
-| `opus-xhigh` | Gemini Helium @ xhigh | 55 (Terminal-Bench 4.1: 61.6%) | 54 (59.6%) |
+| Instead of | Claude | ChatGPT (Codex) | Gemini (Antigravity) | DeepSeek (OpenCode) |
+|---|---|---|---|---|
+| `haiku` (small checked code tasks) | Haiku medium · 22 | — | — | V4.1 Flash @ high · 36 |
+| `sonnet-high` | Sonnet high · 38 | GPT-6.1 Terra @ high · 38 | Helium @ medium · 40 | Flash, as a free first try |
+| `opus-medium` / `opus-high` | Opus medium · 45 / high · 48 | GPT-6.2 Sol @ medium · 48 | Helium @ high · 50 | — |
+| `opus-xhigh` | Opus xhigh · 54 | GPT-6.3 Astra @ medium · 54 | Helium @ xhigh · 55 | — |
+| after that fails | Fable advisor · 58 (advice only) | Astra @ xhigh · 59 | Gemini 4 Neon @ xhigh · 59 | — |
 
-Every score in this table, the Claude rungs included, comes from AA Intelligence Index v5.1, the same version as the tables in this README. Gemini Hydrogen is left out because Helium has the same price and scores higher at every level. DeepSeek V4 Pro is left out because AA has no v5.1 score for it. On the local bench, DeepSeek passed all 12 of its runs and Gemini Helium medium passed the 3 it ran; see [Other providers on the bench](#other-providers-on-the-bench).
+These scores use the same index version as the tables below. Codex needs a ChatGPT plan, Neon needs Google AI Pro, and Helium works on any Google account. Left out: GPT-6 Luna (24 even at max), Gemini Hydrogen (Helium is better at the same price), Gemini 4 Carbon (no higher than Helium xhigh, at twice the time) and DeepSeek V4 Pro (no v5.1 score). Codex and Gemini skip the `haiku` row because their quota is metered and a Haiku-tier job saves little Claude usage.
 
 The rules the policy adds:
 - **Only enabled providers.** The main model calls `orchestrator_capabilities` once per session and uses only providers that can run cross-provider child tasks. A provider you haven't enabled in T3 is never used, and other Claude instances count as Claude.
-- **External first at covered tiers.** A failed external attempt costs only the main thread's review turns, so it goes first. Quick searches and check runs stay on native `haiku`, because a T3 child answers asynchronously.
-- **Escalation:** DeepSeek Flash → Helium medium → Helium high → Helium xhigh → `opus-xhigh` → ask you. If a provider is disabled, out of quota or erroring, that step uses its Claude rung instead.
+- **External first.** A failed external attempt costs only the main thread's review turns, so it goes first. Within a row the order is free DeepSeek, then the metered provider with the most quota left, then the Claude rung. Quick searches and check runs stay on native `haiku`, because a T3 child answers asynchronously.
+- **Escalation.** Each verified failure moves one row down, staying with the same provider while it has quota. After the last row fails, the main thread tries `opus-xhigh` once if it hasn't yet, then asks you.
+- **Quota reserve.** Codex and Antigravity are metered. Before each job on one, the main model checks `t3 usage limits` and skips that provider when any of its windows has less than 30% left. A small Gemini task used about 3% of a free Google account's weekly quota. To change the reserve, edit that line in `PROVIDERS.md`.
 - **A contract in every brief.** The child sees only its task, not the rung instructions, so every brief starts with a short contract: verify with the check, don't spawn agents, and reply `ESCALATE:` when stuck.
-- **Gemini reserve.** Each small Gemini task used about 3% of a free Google account's weekly Antigravity quota. Before each Gemini job the main model checks `t3 usage limits`, and it falls back to the Claude rung when less than 30% is left. To change the reserve, edit that line in `PROVIDERS.md`.
-- **Privacy.** Some free OpenCode models train on what you send. The policy keeps private code away from them.
+- **Privacy.** ChatGPT plans train on Codex tasks unless you turn off "Improve the model for everyone" (Settings → Data Controls), and some free OpenCode models train on what you send. The policy keeps private code away from those free models and reminds you once about the ChatGPT setting.
 
-To add a model, find its AA Intelligence Index v5.1 score. It can stand in for any Claude rung whose v5.1 score it matches or beats. Add a row to `PROVIDERS.md`. Outside T3 Code nothing changes.
+On the local bench, DeepSeek passed all 12 of its runs and Gemini Helium medium passed the 3 it ran. Codex models haven't been run yet. See [Other providers on the bench](#other-providers-on-the-bench).
+
+To add a model, find its AA Intelligence Index v5.1 score. Then put the provider's lowest setting that matches or beats a Claude rung into that rung's row in `PROVIDERS.md`. Outside T3 Code nothing changes.
 
 ## The data behind the rungs
 

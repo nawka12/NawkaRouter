@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "grep -Eq '\"(effort|variant|thought_level)\"[[:space:]]*:[[:space:]]*\"(max|ultrathink)\"' && { echo 'nawka-router: max effort (effort/variant max, ultrathink) is banned. Top rung is nawka-router:opus-xhigh; if that failed, ask the user.' >&2; exit 2; }; exit 0"
+            "command": "grep -Eq '\"(effort|reasoningEffort|variant|thought_level)\"[[:space:]]*:[[:space:]]*\"(max|ultrathink)\"' && { echo 'nawka-router: max effort (effort, reasoningEffort or variant max, ultrathink) is banned. Top rung is nawka-router:opus-xhigh; if that failed, ask the user.' >&2; exit 2; }; exit 0"
           }
         ]
       }
