@@ -1,6 +1,6 @@
 ---
 name: advisor
-description: Fable 5.2 @ high, advice only ($8/$40 per MTok, 2x Opus 5.5). Second opinion for the main thread on hard calls (design choices, plan or diff review, root cause after a rung failed). Can't read or edit the codebase, so the brief must hold everything it needs.
+description: Fable 5.2 @ high, advice only ($8/$40 per MTok, 2x Opus 5.6). Second opinion for the main thread on hard calls (design choices, plan or diff review, root cause after a rung failed). Can't read or edit the codebase, so the brief must hold everything it needs.
 model: claude-fable-5-2
 effort: high
 tools: ToolSearch, TaskList, TodoWrite

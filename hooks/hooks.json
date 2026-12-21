@@ -26,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "m='nawka-router: if this needs more than two tool calls, pick a rung first (haiku, sonnet-high, opus-medium, opus-high, opus-xhigh'; [ -z \"$T3CODE_THREAD_ID\" ] || m=\"$m, or an external model from the provider table\"; echo \"$m) per the routing policy; delegate instead of doing it yourself.\""
+            "command": "m='nawka-router: if this needs more than two tool calls, pick a rung first (haiku, sonnet-medium, opus-medium, opus-high, opus-xhigh'; [ -z \"$T3CODE_THREAD_ID\" ] || m=\"$m, or an external model from the provider table\"; echo \"$m) per the routing policy; delegate instead of doing it yourself.\""
           }
         ]
       }

@@ -1,15 +1,15 @@
 # nawka-router: Fable advisor (enabled)
 
-`nawka-fable:advisor` runs Fable 5.2 at high effort as an advisor. It can't see the codebase: it reads only the brief you send, and it answers with advice. It never implements; you or a rung do that. Fable costs $8/$40 per million tokens, twice Opus 5.5 and 80 times Haiku, so ask it one focused question at a time, never as a working loop.
+`nawka-fable:advisor` runs Fable 5.2 at high effort as an advisor. It can't see the codebase: it reads only the brief you send, and it answers with advice. It never implements; you or a rung do that. Fable costs $8/$40 per million tokens, twice Opus 5.6 and 80 times Haiku, so ask it one focused question at a time, never as a working loop.
 
 | Rung | Model @ effort | AA Intelligence v5.1 | Time per AA task | Use for |
 |---|---|---|---|---|
-| `nawka-fable:advisor` | Fable 5.2 @ high | 58 | ~18 min | second opinion on a hard call: a design choice, a plan or diff review, a root-cause hypothesis after a rung failed |
+| `nawka-fable:advisor` | Fable 5.2 @ high | 58 | ~18 min | second opinion from a different model on a hard call: a design choice, a plan or diff review, a root-cause hypothesis after a rung failed |
 
-On v5.1, Fable 5.2 xhigh scores 59, one point over high, and takes 63% longer per task (30.1 vs 18.4 min); medium scores 54, no better than Opus 5.5 xhigh; max (62, $32.63/task) is banned. Opus 5.5's best score on v5.1 is 55, at max.
+On v5.1 the advisor is no longer the strongest model: Opus 5.6 scores 59 at medium, 61 at high and 62 at xhigh, at $1.58–3.35 per task against $11.00 for Fable 5.2 high. Its value is a different model's view, not a higher score, so prefer an Opus rung unless Opus has already failed or is the author of what you want reviewed. Fable xhigh scores 59 and takes 63% longer than high (30.1 vs 18.4 min); max (62, $32.63/task) is banned.
 
 ## When to ask
-- Before you commit to a design or plan that would be expensive to undo, when you're unsure.
+- Before you commit to a design or plan that would be expensive to undo, when an Opus rung or you (as Opus) are still unsure.
 - After opus-high or opus-xhigh failed and the root cause is still unclear. Ask before the next rung, or before you stop to ask the user.
 - To review a risky plan or diff that you paste in.
 

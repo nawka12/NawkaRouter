@@ -7,16 +7,16 @@ Each cell is that provider's lowest setting whose AA Intelligence Index v5.1 sco
 | Row (instead of) | Claude (native rung) | ChatGPT (Codex) | Gemini (Antigravity) | DeepSeek (OpenCode) |
 |---|---|---|---|---|
 | 1. `haiku`: small code tasks with a runnable check | Haiku 5.5 medium · 22 | — | — | V4.1 Flash 1214 @ high · 36 |
-| 2. `sonnet-high` | Sonnet 5.5 high · 38 | GPT-6.1 Terra @ high · 38 | Helium @ medium · 40 | V4.1 Flash 1214 @ high · 36, as a free first try only |
-| 3. `opus-medium`, `opus-high` | Opus 5.5 medium · 45 / high · 48 | GPT-6.2 Sol @ medium · 48 | Helium @ high · 50 | — |
-| 4. `opus-xhigh` | Opus 5.5 xhigh · 54 | GPT-6.3 Astra @ medium · 54 | Helium @ xhigh · 55 | — |
-| 5. after row 4 failed | `nawka-fable:advisor` if installed (Fable 5.2 high · 58, advice only) | GPT-6.3 Astra @ xhigh · 59 | Gemini 4 Neon @ xhigh · 59 | — |
+| 2. `sonnet-medium` | Sonnet 5.6 medium · 49 | GPT-6.2 Sol @ high · 51 | Helium @ high · 50 | V4.1 Flash 1214 @ high · 36, as a free first try only |
+| 3. `opus-medium` | Opus 5.6 medium · 59 | GPT-6.3 Astra @ xhigh · 59 | Gemini 4 Neon @ xhigh · 59 | — |
+| 4. `opus-high`, `opus-xhigh` | Opus 5.6 high · 61 / xhigh · 62 | — | — | — |
+| 5. after row 4 failed (a different model family, not a higher score) | `nawka-fable:advisor` if installed (Fable 5.2 high · 58, advice only) | GPT-6.3 Astra @ xhigh · 59 | Gemini 4 Neon @ xhigh · 59 | — |
 
-- **ChatGPT (Codex):** option `reasoningEffort`. Needs a ChatGPT plan; Plus publishes a per-5-hour allowance per model (Terra 35–285, Sol 17–180, Astra 18–150 messages) plus a weekly cap, shared with ChatGPT chat. Per AA task: Astra medium 2.9 min, Sol medium 4.1, Terra high 6.1, Astra xhigh 7.3.
-- **Gemini (Antigravity):** option `thought_level`. Helium is on every plan; Neon needs Google AI Pro. On a free Google account a small Helium task used about 3% of the weekly quota; AI Pro refreshes every 5 hours. Per AA task: Helium 3 / 6 / 11 min (medium / high / xhigh), Neon xhigh 20 min.
+- **ChatGPT (Codex):** option `reasoningEffort`. Needs a ChatGPT plan; Plus publishes a per-5-hour allowance per model (Sol 17–180, Astra 18–150 messages) plus a weekly cap, shared with ChatGPT chat. Per AA task: Sol high 5.8 min, Astra xhigh 7.4.
+- **Gemini (Antigravity):** option `thought_level`. Helium is on every plan; Neon needs Google AI Pro. On a free Google account a small Helium task used about 3% of the weekly quota; AI Pro refreshes every 5 hours. Per AA task: Helium high 6.5 min, Neon xhigh 20 min.
 - **DeepSeek (OpenCode):** option `variant`. Use the free `DeepSeek V4.1 Flash 1214 Free` (zero-retention) first, and the paid `DeepSeek V4.1 Flash 1214` ($0.30/$1.20 per MTok) if the free one is rate-limited.
-- Codex and Gemini stay out of row 1: their quota is metered, and a row-1 job saves little Claude usage ($0.46 per AA task, against $1.98–7.40 below).
-- **Never request:** GPT-6 Luna (24 even at max), Gemini Hydrogen (Helium has the same price and scores higher at every level), Gemini 4 Carbon (55 at high, like Helium xhigh, at twice the time), DeepSeek V4 Pro (no v5.1 score), and any max (`effort`, `reasoningEffort` or `variant`; the hook blocks it). Use a model that isn't in the table only when the user asks for it.
+- Codex and Gemini stay out of row 1: their quota is metered, and a row-1 job saves little Claude usage ($0.46 per AA task, and far less on a small one). Row 4 has no external model: none reaches 61 below max effort.
+- **Never request:** GPT-6 Luna (24 even at max), GPT-6.1 Terra (47 even at max, under `sonnet-medium`), Gemini Hydrogen (Helium has the same price and scores higher at every level), Gemini 4 Carbon (55 at high, under `opus-medium`), DeepSeek V4 Pro (no v5.1 score), and any max (`effort`, `reasoningEffort` or `variant`; the hook blocks it). Use a model that isn't in the table only when the user asks for it.
 - **Local bench (hidden graders):** DeepSeek V4.1 Flash Free @ high passed all 12 runs (t1–t6, two trials each), including the regex engine and the algorithm task; Gemini Helium @ medium passed the 3 it ran (t1–t3). Codex models haven't been run.
 
 ## Setup, once per session
@@ -40,6 +40,6 @@ delegate_task({ title, role: "implementation", task: "<contract>\n\n<brief>",
 
 ## Verify, then escalate
 - Verify exactly as with a Claude rung: run the check and read the diff.
-- On a verified failure or `ESCALATE:`, move one row down and pick again, preferring the same provider while it has quota. Row 3 → row 4 replaces the `opus-high` → `opus-xhigh` step. If row 5 fails too, try `opus-xhigh` once if it hasn't been tried (a different model family), then ask the user. Pass along the brief and the failure report as usual.
+- On a verified failure or `ESCALATE:`, move one row down and pick again, preferring the same provider while it has quota. Row 4 is Claude only: `opus-high`, then `opus-xhigh`. In row 5, use a model that hasn't already failed this task in row 3; if there is none or it fails too, ask the user. Pass along the brief and the failure report as usual.
 - If a provider is disabled, out of quota, under its reserve or erroring, use another provider in the row or the Claude rung. Don't send that provider more jobs this session.
 - Only the main thread delegates to external models. Rungs keep using native rungs and `ESCALATE:`.

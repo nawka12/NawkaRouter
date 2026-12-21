@@ -5,14 +5,14 @@ You can send work to a cheaper or stronger model by spawning a router rung with 
 | Rung | Model @ effort | AA Intelligence v5.1 | Terminal-Bench 4.1 | AA $/task | Use for |
 |---|---|---|---|---|---|
 | `haiku` | Haiku 5.5 @ medium | 22 | 15.2% | $0.46 | helper for bigger models: repo searches, triage of many items, verification (run checks, compare output to a spec); plus small code tasks with a runnable check |
-| `sonnet-high` | Sonnet 5.5 @ high | 38 | 43.9% | $1.98 | multi-file features/bugs needing judgment, clear spec; code tasks without a runnable check |
-| `opus-medium` | Opus 5.5 @ medium | 45 | 53.0% | $2.91 | design-sensitive or ambiguous work needing Opus judgment, not deep reasoning |
-| `opus-high` | Opus 5.5 @ high | 48 | 56.1% | $4.17 | hard debugging, unclear root cause, cross-cutting refactors, subtle algorithms |
-| `opus-xhigh` | Opus 5.5 @ xhigh | 54 | 59.6% | $7.40 | top rung: only after opus-high failed, or known-very-hard problems |
+| `sonnet-medium` | Sonnet 5.6 @ medium | 49 | 52.0% | $0.73 | multi-file features/bugs needing judgment, clear spec; code tasks without a runnable check |
+| `opus-medium` | Opus 5.6 @ medium | 59 | 66.2% | $1.58 | design-sensitive or ambiguous work needing Opus judgment, not deep reasoning |
+| `opus-high` | Opus 5.6 @ high | 61 | 67.7% | $2.12 | hard debugging, unclear root cause, cross-cutting refactors, subtle algorithms |
+| `opus-xhigh` | Opus 5.6 @ xhigh | 62 | 68.7% | $3.35 | top rung: only after opus-high failed, or known-very-hard problems |
 
-Never request a dominated config: Haiku xhigh (Opus low scores 32 vs 31 for $1.16 vs $1.33), Haiku max (Sonnet high: 38 vs 34, $1.98 vs $2.28), Sonnet xhigh (Opus high: 48 vs 46, $4.17 vs $4.96), or Sonnet max (Opus xhigh: 54 vs 52, $7.40 vs $12.25). Any max is banned. Excluded although on the frontier: every low effort (medium is the floor: in the local bench low saved only cents on Haiku; on v5.1 low scores 5–13 points under medium, and Opus drops from 53.0% to 31.3% on Terminal-Bench 4.1), and Haiku high and Sonnet medium (between `haiku` and `sonnet-high`, with no bench evidence that an extra escalation step there pays).
+Never request a dominated config: Haiku high or xhigh (Sonnet medium: 49 vs 26 and 31, $0.73 vs $0.84 and $1.33) or Sonnet xhigh (Opus medium: 59 vs 57, $1.58 vs $2.80). Any max is banned. Excluded although on the frontier: Sonnet high (54 for $1.40; Opus medium scores 59 for 12% more), and every low effort (medium is the floor: on v5.1 low saves only $0.16–0.28 per task and scores 5 points less on Haiku and 3 on Sonnet; on Opus the two are nearly level, 58.7 vs 58.9). Don't use the 5.5 Sonnet or Opus: 5.6 costs the same per token and scores higher at every effort.
 
-**Local bench (63 runs, hidden graders):** every model at every effort, including Haiku, solved all five well-specified tasks that had a runnable check (multi-file edit, feature plus CLI, root-cause date bug, semver range matcher, regex engine). Cost per task: Haiku $0.01–0.29, Sonnet $0.16–1.25, Opus $0.14–1.73. For specified work with a check, the stronger rungs buy nothing except a bigger bill.
+**Local bench (63 runs, hidden graders, run on Haiku/Sonnet/Opus 5.5; 5.6 not yet run):** every model at every effort tested, including Haiku, solved all five well-specified tasks that had a runnable check (multi-file edit, feature plus CLI, root-cause date bug, semver range matcher, regex engine). Cost per task: Haiku $0.01–0.29, Sonnet $0.16–1.25, Opus $0.14–1.73. For specified work with a check, the stronger rungs buy nothing except a bigger bill.
 
 ## 1. Route before you work
 Before starting any task that will take more than two tool calls, pick a rung. This is the default, not an option.
@@ -26,20 +26,20 @@ Start at a cheaper rung A instead of the next rung B only if you'd bet P(A succe
 
 | Instead of… | start lower if P(success) > |
 |---|---|
-| sonnet-high → try `haiku` first | 23% |
-| opus-high → try `sonnet-high` first | 47% |
-| opus-medium → try `sonnet-high` first | 68% |
-| opus-high → try `opus-medium` first | 70% |
-| opus-xhigh → try `opus-high` first | 56% |
+| sonnet-medium → try `haiku` first | 63% (long tasks); 3–20% on small checked tasks |
+| opus-high → try `sonnet-medium` first | 34% |
+| opus-medium → try `sonnet-medium` first | 46% |
+| opus-high → try `opus-medium` first | 74% |
+| opus-xhigh → try `opus-high` first | 63% |
 
-In practice: a small, well-specified code task with a runnable check goes to `haiku` first, because a failed Haiku attempt costs about a quarter of a sonnet-high run; that's the case the local bench tested. Code work that is long-horizon or has no runnable check starts at `sonnet-high`. Above that, only step down when you're fairly confident; otherwise start at the stronger rung so you don't pay twice.
+In practice: a small, well-specified code task with a runnable check goes to `haiku` first, because there a Haiku attempt cost 3–20% of a Sonnet medium run; that's the case the local bench tested. On long tasks Haiku loses its price advantage (63% of the cost of `sonnet-medium` for less than half the score), so code work that is long-horizon or has no runnable check starts at `sonnet-medium`. A clear spec is enough reason to try `sonnet-medium` before an Opus rung. Between Opus rungs, only step down when you're fairly confident; otherwise start at the stronger rung so you don't pay twice.
 
 ## 3. Brief template
 Goal · relevant files and what you already know · constraints (don't touch X, keep the API) · **acceptance check** (a command to run or a precise condition) · report format (what changed, how it was verified, or `ESCALATE:` with findings).
 
 ## 4. Verify, then escalate
 - Check every result before accepting it: run the check and read the diff. For a long check (big test suite, data sweep), `haiku` can run it and return the output; you read that output and decide. A "done" claim isn't evidence; output is.
-- On a verified failure or an `ESCALATE:` reply, go one step up the escalation path **haiku → sonnet-high → opus-high → opus-xhigh**. Pass along the original brief plus the failure report so the next rung starts from the findings, not from scratch. Discard the failed attempt's edits if they're wrong.
+- On a verified failure or an `ESCALATE:` reply, go one step up the escalation path **haiku → sonnet-medium → opus-high → opus-xhigh**. Pass along the original brief plus the failure report so the next rung starts from the findings, not from scratch. Discard the failed attempt's edits if they're wrong.
 - Retry the same rung only for environmental failures (a flaky tool or a timeout).
 - If opus-xhigh fails, stop and ask the user. There is no higher rung.
 
