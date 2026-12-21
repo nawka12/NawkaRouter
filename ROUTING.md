@@ -2,15 +2,15 @@
 
 You can send work to a cheaper or stronger model by spawning a router rung with the Agent tool: `subagent_type: "nawka-router:<rung>"`. The rung sets the model and effort, so don't pass `model` or `effort` yourself. Never use effort `max`; a hook blocks it.
 
-| Rung | Model @ effort | AA Intelligence | Terminal-Bench 4 | AA $/task | Use for |
+| Rung | Model @ effort | AA Intelligence v5.1 | Terminal-Bench 4.1 | AA $/task | Use for |
 |---|---|---|---|---|---|
-| `haiku` | Haiku 5.5 @ medium | 34 | ~20% | $0.05 | helper for bigger models: repo searches, triage of many items, verification (run checks, compare output to a spec); plus small code tasks with a runnable check |
-| `sonnet-high` | Sonnet 5.5 @ high | 47 | 43.9% | $0.88 | multi-file features/bugs needing judgment, clear spec; code tasks without a runnable check |
-| `opus-medium` | Opus 5.5 @ medium | 51 | 52.5% | $1.34 | design-sensitive or ambiguous work needing Opus judgment, not deep reasoning |
-| `opus-high` | Opus 5.5 @ high | 54 | 56.6% | $1.82 | hard debugging, unclear root cause, cross-cutting refactors, subtle algorithms |
-| `opus-xhigh` | Opus 5.5 @ xhigh | 56 | 59.6% | $3.46 | top rung: only after opus-high failed, or known-very-hard problems |
+| `haiku` | Haiku 5.5 @ medium | 22 | 15.2% | $0.46 | helper for bigger models: repo searches, triage of many items, verification (run checks, compare output to a spec); plus small code tasks with a runnable check |
+| `sonnet-high` | Sonnet 5.5 @ high | 38 | 43.9% | $1.98 | multi-file features/bugs needing judgment, clear spec; code tasks without a runnable check |
+| `opus-medium` | Opus 5.5 @ medium | 45 | 53.0% | $2.91 | design-sensitive or ambiguous work needing Opus judgment, not deep reasoning |
+| `opus-high` | Opus 5.5 @ high | 48 | 56.1% | $4.17 | hard debugging, unclear root cause, cross-cutting refactors, subtle algorithms |
+| `opus-xhigh` | Opus 5.5 @ xhigh | 54 | 59.6% | $7.40 | top rung: only after opus-high failed, or known-very-hard problems |
 
-Every other combination is dominated, so never request it: Sonnet low/medium (Haiku xhigh matches Sonnet medium's score at 1/4 the cost), Sonnet xhigh (Opus high scores higher for less), Opus low (off the cost/quality frontier), and anything at max. Low effort isn't offered: in the local bench it saved only cents on Haiku, while AA shows it costs 5–21 points (Opus on Terminal-Bench: 52.5% at medium, 31.3% at low).
+Never request a dominated config: Haiku xhigh (Opus low scores 32 vs 31 for $1.16 vs $1.33), Haiku max (Sonnet high: 38 vs 34, $1.98 vs $2.28), Sonnet xhigh (Opus high: 48 vs 46, $4.17 vs $4.96), or Sonnet max (Opus xhigh: 54 vs 52, $7.40 vs $12.25). Any max is banned. Excluded although on the frontier: every low effort (medium is the floor: in the local bench low saved only cents on Haiku; on v5.1 low scores 5–13 points under medium, and Opus drops from 53.0% to 31.3% on Terminal-Bench 4.1), and Haiku high and Sonnet medium (between `haiku` and `sonnet-high`, with no bench evidence that an extra escalation step there pays).
 
 **Local bench (63 runs, hidden graders):** every model at every effort, including Haiku, solved all five well-specified tasks that had a runnable check (multi-file edit, feature plus CLI, root-cause date bug, semver range matcher, regex engine). Cost per task: Haiku $0.01–0.29, Sonnet $0.16–1.25, Opus $0.14–1.73. For specified work with a check, the stronger rungs buy nothing except a bigger bill.
 
@@ -26,13 +26,13 @@ Start at a cheaper rung A instead of the next rung B only if you'd bet P(A succe
 
 | Instead of… | start lower if P(success) > |
 |---|---|
-| sonnet-high → try `haiku` first | 6% |
-| opus-high → try `sonnet-high` first | 48% |
-| opus-medium → try `sonnet-high` first | 66% |
-| opus-high → try `opus-medium` first | 74% |
-| opus-xhigh → try `opus-high` first | 53% |
+| sonnet-high → try `haiku` first | 23% |
+| opus-high → try `sonnet-high` first | 47% |
+| opus-medium → try `sonnet-high` first | 68% |
+| opus-high → try `opus-medium` first | 70% |
+| opus-xhigh → try `opus-high` first | 56% |
 
-In practice: a small, well-specified code task with a runnable check goes to `haiku` first, because a failed Haiku attempt costs almost nothing; that's the case the local bench tested. Code work that is long-horizon or has no runnable check starts at `sonnet-high`. Above that, only step down when you're fairly confident; otherwise start at the stronger rung so you don't pay twice.
+In practice: a small, well-specified code task with a runnable check goes to `haiku` first, because a failed Haiku attempt costs about a quarter of a sonnet-high run; that's the case the local bench tested. Code work that is long-horizon or has no runnable check starts at `sonnet-high`. Above that, only step down when you're fairly confident; otherwise start at the stronger rung so you don't pay twice.
 
 ## 3. Brief template
 Goal · relevant files and what you already know · constraints (don't touch X, keep the API) · **acceptance check** (a command to run or a precise condition) · report format (what changed, how it was verified, or `ESCALATE:` with findings).

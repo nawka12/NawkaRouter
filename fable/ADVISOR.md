@@ -2,11 +2,11 @@
 
 `nawka-fable:advisor` runs Fable 5.2 at high effort as an advisor. It can't see the codebase: it reads only the brief you send, and it answers with advice. It never implements; you or a rung do that. Fable costs $8/$40 per million tokens, twice Opus 5.5 and 80 times Haiku, so ask it one focused question at a time, never as a working loop.
 
-| Rung | Model @ effort | AA Intelligence (v5.0.1) | AA $/task | Use for |
+| Rung | Model @ effort | AA Intelligence v5.1 | Time per AA task | Use for |
 |---|---|---|---|---|
-| `nawka-fable:advisor` | Fable 5.2 @ high | 62 | $9.08 | second opinion on a hard call: a design choice, a plan or diff review, a root-cause hypothesis after a rung failed |
+| `nawka-fable:advisor` | Fable 5.2 @ high | 58 | ~18 min | second opinion on a hard call: a design choice, a plan or diff review, a root-cause hypothesis after a rung failed |
 
-On the same index, Fable 5.2 xhigh also scores 62 but costs $14.83 per task, so it's dominated; max is banned. Opus 5.5's best score there is 59, at max.
+On v5.1, Fable 5.2 xhigh scores 59, one point over high, and takes 63% longer per task (30.1 vs 18.4 min); medium scores 54, no better than Opus 5.5 xhigh; max (62, $32.63/task) is banned. Opus 5.5's best score on v5.1 is 55, at max.
 
 ## When to ask
 - Before you commit to a design or plan that would be expensive to undo, when you're unsure.

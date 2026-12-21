@@ -9,7 +9,7 @@ This session runs in T3 Code, which can start a child agent on another provider'
 | `opus-medium`, `opus-high` | Gemini Helium @ `thought_level: "high"` | 50 | 45 / 48 | ~6 min/task |
 | `opus-xhigh` | Gemini Helium @ `thought_level: "xhigh"` | 55 | 54 | Terminal-Bench 4.1: 61.6% vs 59.6%; ~11 min/task |
 
-Scores are all from AA Intelligence Index v5.1, Claude rungs included. On v5.1 the Claude rungs score lower than in the main rung table, which uses an older index version, so compare only within this table. No local bench has been run on these models yet.
+Scores are all from AA Intelligence Index v5.1, Claude rungs included. The main rung table uses the same index version. No local bench has been run on these models yet.
 
 Never request: Gemini Hydrogen (Helium has the same price and scores higher at every level), DeepSeek V4 Pro (no v5.1 score), DeepSeek `variant: "max"` or any max (the hook blocks it). Use a model that isn't in this table only when the user asks for it.
 

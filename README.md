@@ -54,7 +54,7 @@ claude plugin enable nawka-fable@nawka    # turn back on
 
 When the add-on is off, the advisor agent and its policy section (`fable/ADVISOR.md`) don't load, so the main model never sees it. When it's on, the policy has the main thread consult it before committing to an expensive-to-undo design, after opus-high or opus-xhigh fails with no clear root cause, or to review a risky plan or diff.
 
-Why high effort: on the AA Intelligence Index v5.0.1, Fable 5.2 scores 62 at high ($9.08/task) and 62 at xhigh ($14.83/task), so xhigh costs 63% more for the same score. Max scores 65 at $26.54 and is banned like every max. Opus 5.5's best score on that index is 59, at max. AA doesn't list Fable 5.2 at medium. These numbers are from index v5.0.1; the table below uses an earlier index version, so don't compare scores across the two.
+Why high effort: on the AA Intelligence Index v5.1, Fable 5.2 scores 58 at high (18.4 min/task) and 59 at xhigh (30.1 min/task), so xhigh takes 63% longer per task for one extra point. Medium scores 54, no better than Opus 5.5 xhigh. Max scores 62 at $32.63/task and is banned like every max. Opus 5.5's best score on v5.1 is 55, at max.
 
 ## Other providers (T3 Code)
 
@@ -67,7 +67,7 @@ T3 Code can run a child agent on another provider's model (`mcp__t3-code__delega
 | `opus-medium` / `opus-high` | Gemini Helium @ high | 50 | 45 / 48 |
 | `opus-xhigh` | Gemini Helium @ xhigh | 55 (Terminal-Bench 4.1: 61.6%) | 54 (59.6%) |
 
-Every score in this table, the Claude rungs included, comes from AA Intelligence Index v5.1, so it can't be compared with the tables above, which use older index versions. Gemini Hydrogen is left out because Helium has the same price and scores higher at every level. DeepSeek V4 Pro is left out because AA has no v5.1 score for it. No local bench has been run on these models.
+Every score in this table, the Claude rungs included, comes from AA Intelligence Index v5.1, the same version as the tables in this README. Gemini Hydrogen is left out because Helium has the same price and scores higher at every level. DeepSeek V4 Pro is left out because AA has no v5.1 score for it. No local bench has been run on these models.
 
 The rules the policy adds:
 - **Only enabled providers.** The main model calls `orchestrator_capabilities` once per session and uses only providers that can run cross-provider child tasks. A provider you haven't enabled in T3 is never used, and other Claude instances count as Claude.
@@ -82,19 +82,19 @@ To add a model, find its AA Intelligence Index v5.1 score. It can stand in for a
 
 ### Artificial Analysis (AA)
 
-Cost is AA's dollar cost per Intelligence Index task. AA has no Terminal-Bench score for Haiku, so that cell uses Anthropic's published figure.
+Cost is AA's dollar cost per Intelligence Index task. All scores are from Intelligence Index v5.1.
 
-| Config | Intelligence Index | Terminal-Bench 4.0 | $/task | Verdict |
+| Config | Intelligence Index v5.1 | Terminal-Bench 4.1 | $/task | Verdict |
 |---|---|---|---|---|
-| Haiku 5.5 low / med / high / xhigh | 29 / 34 / 38 / 41 | ~20% at medium (Anthropic) | 0.02 / 0.05 / 0.08 / ~0.12 | **medium** = `haiku` rung |
-| Sonnet 5.5 low / med | 36 / 41 | 20.7% / 29.8% | 0.35 / 0.48 | dominated by Haiku high/xhigh |
-| Sonnet 5.5 high | 47 | 43.9% | 0.88 | `sonnet-high` |
-| Sonnet 5.5 xhigh | 52 | 57.1% | 2.01 | dominated: Opus high is better and cheaper |
-| Opus 5.5 low | 42 | 31.3% | 0.55 | dominated (AA puts it off the frontier) |
-| Opus 5.5 medium / high / xhigh | 51 / 54 / 56 | 52.5% / 56.6% / 59.6% | 1.34 / 1.82 / 3.46 | `opus-medium` / `opus-high` / `opus-xhigh` |
-| any max | 43 / 56 / 58 | — | 0.21 / 5.46 / 5.98 | banned |
+| Haiku 5.5 low / med / high / xhigh | 17 / 22 / 26 / 31 | 12.6% / 15.2% / 22.7% / 28.8% | 0.18 / 0.46 / 0.84 / 1.33 | **medium** = `haiku` rung; low below the medium floor; high on the frontier but not a rung; xhigh dominated by Opus low |
+| Sonnet 5.5 low / med | 23 / 28 | 20.2% / 30.3% | 0.63 / 0.94 | low below the floor; medium on the frontier but not a rung |
+| Sonnet 5.5 high | 38 | 43.9% | 1.98 | `sonnet-high` |
+| Sonnet 5.5 xhigh | 46 | 56.6% | 4.96 | dominated: Opus high is better and cheaper |
+| Opus 5.5 low | 32 | 31.3% | 1.16 | on the frontier, below the medium floor |
+| Opus 5.5 medium / high / xhigh | 45 / 48 / 54 | 53.0% / 56.1% / 59.6% | 2.91 / 4.17 / 7.40 | `opus-medium` / `opus-high` / `opus-xhigh` |
+| any max (Haiku / Sonnet / Opus) | 34 / 52 / 55 | 33.3% / 65.2% / 59.1% | 2.28 / 12.25 / 12.22 | banned |
 
-The break-even probabilities in `ROUTING.md` are cost ratios between adjacent rungs. Trying the cheaper rung first pays off only if P(it succeeds) > cost(cheap) / cost(next). Haiku's ratio is 6%, so it's worth trying on anything well-specified. Above Haiku the ratios are 48–74%, so only step down when you're confident.
+The break-even probabilities in `ROUTING.md` are cost ratios between adjacent rungs. Trying the cheaper rung first pays off only if P(it succeeds) > cost(cheap) / cost(next). Haiku's ratio is 23%, so it's still worth trying on well-specified work with a check. Above Haiku the ratios are 47–70%, so only step down when you're confident.
 
 ### Local bench (`bench/`, hidden graders, ground truth from node-semver, Python `re`, and a verified reference solution)
 
@@ -111,13 +111,13 @@ That's 63 headless runs plus the T6 subagents, every one passing. Mean cost per 
 
 ### Low effort: not worth it, so medium is the floor
 
-Low passed every bench task too, but on Haiku it saved only about $0–0.09 per task. A failed attempt costs an escalation to `sonnet-high` (about $0.9), so low pays off only if it fails less than about 3% more often than medium. AA measures low at 5–9 Intelligence Index points below medium on every model, and on Terminal-Bench Opus drops from 52.5% to 31.3%. Sonnet low and Opus low are dominated outright.
+Low passed every bench task too, but on Haiku it saved only about $0–0.09 per task. A failed attempt costs an escalation to `sonnet-high` (about $2 on AA v5.1), so low pays off only if it fails less than about 5% more often than medium. AA v5.1 measures low at 5–13 Intelligence Index points below medium on every model, and on Terminal-Bench 4.1 Opus drops from 53.0% to 31.3%. On v5.1 Sonnet low and Opus low are on the frontier, but the Terminal-Bench drop is the agentic work rungs do.
 
 ## Main-session model
 
 The rungs work under any main model, but the main thread pays for every turn of conversation, review, and routing. Based on the table:
-- **Sonnet 5.5 high** is the cheapest main model on the frontier with enough judgment to route. Don't use Sonnet medium: Haiku xhigh matches its score at 1/4 the cost.
-- **Opus 5.5 medium** if you want stronger judgment in the main thread. An Opus xhigh main thread costs about 2.6× as much as Opus medium per AA task ($3.46 vs $1.34), and that applies to everything the main thread does itself, including routing and review.
+- **Sonnet 5.5 high** is the cheapest main model on the frontier with enough judgment to route. Avoid Sonnet medium: on v5.1 it scores 28, closer to Haiku medium (22) than to Sonnet high (38).
+- **Opus 5.5 medium** if you want stronger judgment in the main thread. An Opus xhigh main thread costs about 2.5× as much as Opus medium per AA task ($7.40 vs $2.91), and that applies to everything the main thread does itself, including routing and review.
 
 ## Limits
 
