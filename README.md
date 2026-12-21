@@ -15,7 +15,7 @@ A Claude Code plugin that lets your main model hand each task to the cheapest mo
 
 Delegation always goes down and escalation always goes up. A rung may hand mechanical sub-pieces to cheaper rungs (by default Claude Code allows subagents up to three layers below the main conversation; `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` changes that), but it never spawns its own rung or a stronger one. Instead it replies `ESCALATE:` with its findings, and the main thread picks the next rung. Haiku has no `Agent` tool.
 
-**Why subagents:** a model can't switch its own session's model or effort (`/model` and the PreModelSwitch hook only cover switches you or an SDK host request), so subagents are the only lever it can pull itself. The costs: a cold Sonnet or Opus subagent spends about $0.1–0.25 caching its system prompt before doing any work, and the result has to be handed back to the main thread. That is why the policy keeps tiny jobs in the main thread.
+**Why subagents:** a model can't switch its own session's model or effort (`/model` and the PreModelSwitch hook only cover switches you or an SDK host request), so subagents are the only lever it can pull itself. The costs: a Sonnet or Opus subagent spends about $0.05–0.18 caching its system prompt before doing any work, and the result has to be handed back to the main thread. That is why the policy keeps tiny jobs in the main thread.
 
 ## Requirements
 
@@ -102,20 +102,27 @@ Cost is AA's dollar cost per Intelligence Index task. All scores are from Intell
 | Opus 5.6 medium / high / xhigh | 59 / 61 / 62 | 66.2% / 67.7% / 68.7% | 1.58 / 2.12 / 3.35 | `opus-medium` / `opus-high` / `opus-xhigh` |
 | any max (Haiku / Sonnet / Opus) | 34 / 59 / 65 | 33.3% / 62.6% / 73.2% | 2.28 / 7.82 / 11.37 | banned |
 
-The break-even probabilities in `ROUTING.md` are cost ratios between rungs. Trying the cheaper rung first pays off only if P(it succeeds) > cost(cheap) / cost(next). On AA's long tasks Haiku costs 63% of Sonnet medium, so it isn't worth trying there. On the small checked tasks of the local bench, Haiku medium cost 3–20% of Sonnet 5.5 medium, so there it goes first. Sonnet medium costs 34–46% of the Opus rungs, and the ratios between Opus rungs are 63–74%, so only step down there when you're confident.
+The break-even probabilities in `ROUTING.md` are cost ratios between rungs. Trying the cheaper rung first pays off only if P(it succeeds) > cost(cheap) / cost(next). On AA's long tasks Haiku costs 63% of Sonnet medium, so it isn't worth trying there. On the small checked tasks of the local bench, `haiku` cost 5–21% of `sonnet-medium` (11% over all six), so there it goes first. Sonnet medium costs 34–46% of the Opus rungs on AA and 41–49% on the bench. The ratios between Opus rungs are 63–74% on AA, and `opus-medium` cost 84% of `opus-high` on the bench, so only step down there when you're confident.
 
 ### Local bench (`bench/`, hidden graders, ground truth from node-semver, Python `re`, and a verified reference solution)
 
-| Task | What it tests | Result |
-|---|---|---|
-| t1 brand color | multi-file edit, including an `rgba()` form of the color | every config passed |
-| t2 discount | feature plus CLI flag, validation | every config passed |
-| t3 billing drift | root-cause bug shared by 3 callers | every config passed |
-| t4 semver | npm range matcher, 91 cases | every config passed |
-| t5 regex | backtracking engine, 94 cases vs `re` | every config passed |
-| t6 max-k subarrays | speed up an O(n·k) DP (needs a non-obvious algorithm) | Haiku low, Haiku medium, Sonnet high and Opus high all passed (via subagents) |
+Run on 2026-12-22 on the current rungs, one trial per cell. All 24 runs passed. Each cell is cost and time:
 
-These runs used the 5.5 models. That's 63 headless runs plus the T6 subagents, every one passing. Mean cost per run: Haiku $0.01–0.29, Sonnet $0.16–1.25, Opus $0.14–1.73. **For specified work with a runnable check, the stronger rungs bought nothing but a bigger bill.** The tasks where the tiers really differ are long-horizon agentic work, which is what Terminal-Bench measures; there, the AA numbers above decide.
+| Task | What it tests | `haiku` | `sonnet-medium` | `opus-medium` | `opus-high` |
+|---|---|---|---|---|---|
+| t1 brand color | multi-file edit, including an `rgba()` form of the color | $0.007, 11 s | $0.13, 10 s | $0.24, 9 s | $0.18, 12 s |
+| t2 discount | feature plus CLI flag, validation | $0.007, 16 s | $0.09, 10 s | $0.21, 18 s | $0.22, 22 s |
+| t3 billing drift | root-cause bug shared by 3 callers | $0.007, 19 s | $0.10, 11 s | $0.21, 19 s | $0.24, 30 s |
+| t4 semver | npm range matcher, 91 cases | $0.04, 217 s | $0.21, 65 s | $0.57, 129 s | $0.78, 189 s |
+| t5 regex | backtracking engine, 94 cases vs `re` | $0.03, 167 s | $0.46, 853 s | $0.81, 700 s | $1.03, 597 s |
+| t6 max-k subarrays | speed up an O(n·k) DP (needs a non-obvious algorithm) | $0.02, 242 s | $0.13, 30 s | $0.24, 29 s | $0.25, 33 s |
+| **all six** | | **$0.12** | **$1.11** | **$2.27** | **$2.71** |
+
+The rungs ran as subagents, and cost is computed from their token counts at API prices (`bench/results/rungs-5.6.jsonl`). The first spawn of a model pays the full cold start, which is why `opus-medium` costs more than `opus-high` on t1. The long t5 times are mostly the models' own fuzz tests against `re`. `opus-xhigh` wasn't run: it's only used after `opus-high` fails.
+
+An earlier round on the 5.5 models at low to xhigh effort (63 headless runs in `bench/results/runs.jsonl`, plus four t6 subagents) also passed every run. Its costs include a separate headless session per run, so don't compare them with the table above.
+
+**For specified work with a runnable check, the stronger rungs bought nothing but a bigger bill.** The tasks where the tiers really differ are long-horizon agentic work, which is what Terminal-Bench measures; there, the AA numbers above decide.
 
 ### Other providers on the bench
 
@@ -134,7 +141,7 @@ For comparison, the Claude configs averaged 90–190 s per run on t1–t5. DeepS
 
 ### Low effort: not worth it, so medium is the floor
 
-Low passed every bench task too, but on Haiku it saved only about $0–0.09 per task. On AA v5.1 low saves $0.28 (Haiku), $0.18 (Sonnet 5.6) and $0.16 (Opus 5.6) per task, and scores 5, 3 and 0.2 points less. Opus 5.6 low is the closest call, nearly level with medium (58.7 vs 58.9, Terminal-Bench 64.6% vs 66.2%), but it saves only 10%. Anthropic also notes that Sonnet 5.6 checks its work less at low, and the rungs have to verify their own work.
+Low passed every bench task too (5.5 models), but on Haiku it saved only about $0–0.09 per task. On AA v5.1 low saves $0.28 (Haiku), $0.18 (Sonnet 5.6) and $0.16 (Opus 5.6) per task, and scores 5, 3 and 0.2 points less. Opus 5.6 low is the closest call, nearly level with medium (58.7 vs 58.9, Terminal-Bench 64.6% vs 66.2%), but it saves only 10%. Anthropic also notes that Sonnet 5.6 checks its work less at low, and the rungs have to verify their own work.
 
 ## Main-session model
 
@@ -145,18 +152,31 @@ The rungs work under any main model, but the main thread pays for every turn of 
 ## Limits
 
 - Routing is the main model's judgment. With the per-prompt nudge, Sonnet high delegated a 3-file color change to `haiku`, but did a small feature (t2) itself.
+- The hidden graders check only the result. In one run (t5, `opus-high`) the rung replaced the project's existing test file without opening it. It said so in its report, and the original tests passed on its code, but that's why the policy has the main thread read the diff.
 - The bench didn't find where Haiku breaks, because every task had a runnable check that the model could iterate against. For unverifiable or long-horizon work, start higher. The policy says so.
 - Haiku writes code only for small tasks with a runnable check, the case the bench tested. Otherwise it's a helper for the bigger rungs (searches, triage, check runs). Its cheap price holds only for prompts under 100K tokens; above that it costs 5x.
 - A T3 child can hang after finishing its work (1 of 12 DeepSeek bench runs). The router has no timeout for it, so if a child hasn't reported back long after its expected time, check its thread.
-- Numbers are tied to Haiku 5.5, Sonnet 5.6 and Opus 5.6. Agents pin full model IDs, so re-check the tables when new models ship. The local bench ran on the 5.5 models and hasn't been repeated on 5.6.
+- Numbers are tied to Haiku 5.5, Sonnet 5.6 and Opus 5.6. Agents pin full model IDs, so re-check the tables when new models ship.
 
 ## Re-running the bench
+
+To bench the rungs, run them as subagents from a Claude Code session with this plugin loaded:
+
+```bash
+python3 bench/rungs.py prep WORKDIR haiku,sonnet-medium t1,t2,t3,t4,t5,t6        # copy the tasks, write the briefs
+python3 bench/rungs.py status WORKDIR SUBAGENTS_DIR                               # live table, e.g. under `watch -n 5`
+python3 bench/rungs.py collect WORKDIR SUBAGENTS_DIR bench/results/mine.jsonl     # grade and record
+```
+
+`prep` prints one line per run: the Agent description, the rung and the brief to send. Ask Claude to spawn each one with exactly that description, because `status` and `collect` find the runs by it. `SUBAGENTS_DIR` is `~/.claude/projects/<project>/<session>/subagents`. All 24 runs above cost $6.22 at API prices. `collect` also records whether a run touched the bench folder, where the hidden graders are.
+
+To compare any model and effort, not just the rungs, use the headless runner:
 
 ```bash
 python3 bench/run.py --configs haiku:medium,sonnet:high --tasks t1,t4 --trials 2 --out bench/results/mine.jsonl
 ```
 
-This runs headless `claude -p` sessions, which **spend your usage**. It needs the `claude` CLI on your `PATH` and Python 3.9 or later; the runner and graders use only the standard library. Default tasks are t1–t5; add t6 with `--tasks`.
+This runs headless `claude -p` sessions, which **spend your usage** faster than subagents do. It needs the `claude` CLI on your `PATH` and Python 3.9 or later; the runner and graders use only the standard library. Default tasks are t1–t5; add t6 with `--tasks`.
 
 Results are appended to `--out`. The default, `bench/results/runs.jsonl`, already holds the recorded runs, and the runner skips any task, config and trial already recorded there without an error. So pass a new `--out` to get fresh numbers, and rerun the same command to resume after an interruption, such as hitting a usage limit. `r.<model>:<effort>` configs run a main session with this plugin loaded and record which rungs it spawned. `--warm` measures only the task turn of an already-warm session; that's the fair way to compare routed and solo cost, but it hasn't been run yet. `--summary bench/results/runs.jsonl` prints the table.
 

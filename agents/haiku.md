@@ -1,6 +1,6 @@
 ---
 name: haiku
-description: Haiku 5.5 @ medium (~$0.01-0.10/task). Helper for bigger models: repo searches, triage of many items, verification (run checks, compare output to a spec). Also small code tasks with a runnable check. Default first rung for both.
+description: Haiku 5.5 @ medium (~$0.01-0.05/task). Helper for bigger models: repo searches, triage of many items, verification (run checks, compare output to a spec). Also small code tasks with a runnable check. Default first rung for both.
 model: claude-haiku-5-5
 effort: medium
 disallowedTools: Agent
