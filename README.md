@@ -67,13 +67,14 @@ T3 Code can run a child agent on another provider's model (`mcp__t3-code__delega
 | `opus-medium` / `opus-high` | Gemini Helium @ high | 50 | 45 / 48 |
 | `opus-xhigh` | Gemini Helium @ xhigh | 55 (Terminal-Bench 4.1: 61.6%) | 54 (59.6%) |
 
-Every score in this table, the Claude rungs included, comes from AA Intelligence Index v5.1, the same version as the tables in this README. Gemini Hydrogen is left out because Helium has the same price and scores higher at every level. DeepSeek V4 Pro is left out because AA has no v5.1 score for it. No local bench has been run on these models.
+Every score in this table, the Claude rungs included, comes from AA Intelligence Index v5.1, the same version as the tables in this README. Gemini Hydrogen is left out because Helium has the same price and scores higher at every level. DeepSeek V4 Pro is left out because AA has no v5.1 score for it. On the local bench, DeepSeek passed all 12 of its runs and Gemini Helium medium passed the 3 it ran; see [Other providers on the bench](#other-providers-on-the-bench).
 
 The rules the policy adds:
 - **Only enabled providers.** The main model calls `orchestrator_capabilities` once per session and uses only providers that can run cross-provider child tasks. A provider you haven't enabled in T3 is never used, and other Claude instances count as Claude.
 - **External first at covered tiers.** A failed external attempt costs only the main thread's review turns, so it goes first. Quick searches and check runs stay on native `haiku`, because a T3 child answers asynchronously.
 - **Escalation:** DeepSeek Flash → Helium medium → Helium high → Helium xhigh → `opus-xhigh` → ask you. If a provider is disabled, out of quota or erroring, that step uses its Claude rung instead.
 - **A contract in every brief.** The child sees only its task, not the rung instructions, so every brief starts with a short contract: verify with the check, don't spawn agents, and reply `ESCALATE:` when stuck.
+- **Gemini reserve.** Each small Gemini task used about 3% of a free Google account's weekly Antigravity quota. Before each Gemini job the main model checks `t3 usage limits`, and it falls back to the Claude rung when less than 30% is left. To change the reserve, edit that line in `PROVIDERS.md`.
 - **Privacy.** Some free OpenCode models train on what you send. The policy keeps private code away from them.
 
 To add a model, find its AA Intelligence Index v5.1 score. It can stand in for any Claude rung whose v5.1 score it matches or beats. Add a row to `PROVIDERS.md`. Outside T3 Code nothing changes.
@@ -109,6 +110,21 @@ The break-even probabilities in `ROUTING.md` are cost ratios between adjacent ru
 
 That's 63 headless runs plus the T6 subagents, every one passing. Mean cost per run: Haiku $0.01–0.29, Sonnet $0.16–1.25, Opus $0.14–1.73. **For specified work with a runnable check, the stronger rungs bought nothing but a bigger bill.** The tasks where the tiers really differ are long-horizon agentic work, which is what Terminal-Bench measures; there, the AA numbers above decide.
 
+### Other providers on the bench
+
+Same prompts and hidden graders, run as T3 Code threads (`t3 thread start --wait`). The results are in `bench/results/providers.jsonl`. None of these runs used Claude usage.
+
+| Task | DeepSeek V4.1 Flash Free @ high | Gemini Helium @ medium |
+|---|---|---|
+| t1 brand color | 2/2, ~18 s | 1/1, 31 s |
+| t2 discount | 2/2, ~20 s | 1/1, 27 s |
+| t3 billing drift | 2/2, ~22 s | 1/1, 33 s |
+| t4 semver | 2/2, ~5.5 min | not run |
+| t5 regex | 2/2, 4.5 min (the other run hung, see below) | not run |
+| t6 max-k | 2/2, ~3 min | not run |
+
+For comparison, the Claude configs averaged 90–190 s per run on t1–t5. DeepSeek's free tier costs nothing. Gemini was stopped after three runs. Those three moved a free Google account's weekly Antigravity quota from 63.2% to 72.9% used, about 3 points per 30-second task. That's what the Gemini reserve in `PROVIDERS.md` is for. In one t5 run DeepSeek wrote correct code but its thread never returned, and the runner's 25-minute timeout ended it.
+
 ### Low effort: not worth it, so medium is the floor
 
 Low passed every bench task too, but on Haiku it saved only about $0–0.09 per task. A failed attempt costs an escalation to `sonnet-high` (about $2 on AA v5.1), so low pays off only if it fails less than about 5% more often than medium. AA v5.1 measures low at 5–13 Intelligence Index points below medium on every model, and on Terminal-Bench 4.1 Opus drops from 53.0% to 31.3%. On v5.1 Sonnet low and Opus low are on the frontier, but the Terminal-Bench drop is the agentic work rungs do.
@@ -124,6 +140,7 @@ The rungs work under any main model, but the main thread pays for every turn of 
 - Routing is the main model's judgment. With the per-prompt nudge, Sonnet high delegated a 3-file color change to `haiku`, but did a small feature (t2) itself.
 - The bench didn't find where Haiku breaks, because every task had a runnable check that the model could iterate against. For unverifiable or long-horizon work, start higher. The policy says so.
 - Haiku writes code only for small tasks with a runnable check, the case the bench tested. Otherwise it's a helper for the bigger rungs (searches, triage, check runs). Its cheap price holds only for prompts under 100K tokens; above that it costs 5x.
+- A T3 child can hang after finishing its work (1 of 12 DeepSeek bench runs). The router has no timeout for it, so if a child hasn't reported back long after its expected time, check its thread.
 - Numbers are tied to the 5.5 models. Agents pin full model IDs, so re-check the tables when new models ship.
 
 ## Re-running the bench
@@ -135,3 +152,5 @@ python3 bench/run.py --configs haiku:medium,sonnet:high --tasks t1,t4 --trials 2
 This runs headless `claude -p` sessions, which **spend your usage**. It needs the `claude` CLI on your `PATH` and Python 3.9 or later; the runner and graders use only the standard library. Default tasks are t1–t5; add t6 with `--tasks`.
 
 Results are appended to `--out`. The default, `bench/results/runs.jsonl`, already holds the recorded runs, and the runner skips any task, config and trial already recorded there without an error. So pass a new `--out` to get fresh numbers, and rerun the same command to resume after an interruption, such as hitting a usage limit. `r.<model>:<effort>` configs run a main session with this plugin loaded and record which rungs it spawned. `--warm` measures only the task turn of an already-warm session; that's the fair way to compare routed and solo cost, but it hasn't been run yet. `--summary bench/results/runs.jsonl` prints the table.
+
+A `t3.<provider>/<model>:<option>=<value>` config runs the task as a T3 Code thread on another provider instead, for example `--configs 't3.opencode/opencode/deepseek-v4.1-flash-free:variant=high'`. It needs the T3 Code app running and spends that provider's quota, not your Claude usage, so it records no cost. Check the quota with `t3 usage limits` and run quota-limited providers with `--jobs 1`.

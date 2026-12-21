@@ -1,6 +1,6 @@
 {
   "name": "nawka-router",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Lets the main model route work to Haiku/Sonnet/Opus 5.5 subagents (and, in T3 Code, to DeepSeek and Gemini models on their own quotas) at data-backed effort levels, escalating only on verified failure. Never uses max effort.",
   "author": { "name": "nawka12" },
   "license": "MIT"

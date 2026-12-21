@@ -6,6 +6,11 @@
 
 Each run copies tasks/<task>/repo into a scratch dir, runs `claude -p` there with
 only file tools plus python/ls/cat/grep/find in Bash, then runs the hidden grader.
+
+A `t3.<provider>/<model>:<option>=<value>` config runs the task as a T3 Code thread on
+another provider instead (needs the T3 app running), e.g.
+  --configs t3.antigravity/gemini-helium:thought_level=medium --jobs 1
+Cost isn't recorded: the child runs on that provider's quota (`t3 usage limits` shows it).
 """
 import argparse
 import json
@@ -26,6 +31,16 @@ ALLOW = ["Bash(python3 *)", "Bash(python *)", "Bash(ls *)", "Bash(cat *)", "Bash
 WARMUP = "Read through this project's files and summarize what it does in two sentences. Don't change anything."
 WARM = False  # --warm: run WARMUP first, then measure only the task turn on the resumed (cache-warm) session
 lock = threading.Lock()
+T3 = shutil.which("t3") or str(pathlib.Path.home() / ".t3/bin/t3")
+
+
+def t3_run(model, option, prompt, run, title):
+    provider, slug = model.removeprefix("t3.").split("/", 1)
+    subprocess.run([T3, "project", "add", str(run)], capture_output=True, text=True, timeout=60, check=True)
+    p = subprocess.run([T3, "thread", "start", str(run), "-", "--provider", provider, "--model", slug,
+                        "--option", option, "--title", title, "--wait", "--json"],
+                       input=prompt, capture_output=True, text=True, timeout=1500)
+    return {"is_error": p.returncode != 0, "result": (p.stdout or p.stderr)[-300:]}
 
 
 def run_one(task, model, effort, trial, workdir, out):
@@ -51,12 +66,16 @@ def run_one(task, model, effort, trial, workdir, out):
     t0 = time.time()
     spawned = []
     try:
-        p = subprocess.run(cmd, cwd=run, capture_output=True, text=True, stdin=subprocess.DEVNULL,
-                           timeout=2400 if router else 1500)
-        events = [json.loads(line) for line in p.stdout.splitlines() if line.startswith("{")]
-        d = next(e for e in reversed(events) if e.get("type") == "result")
-        spawned = [c["input"].get("subagent_type", "general-purpose") for e in events if e.get("type") == "assistant"
-                   for c in e["message"].get("content", []) if c.get("type") == "tool_use" and c["name"] == "Agent"]
+        if model.startswith("t3."):
+            d = t3_run(model, effort, prompt, run, f"nawka bench {tdir.name} {effort} #{trial}")
+        else:
+            p = subprocess.run(cmd, cwd=run, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                               timeout=2400 if router else 1500)
+            events = [json.loads(line) for line in p.stdout.splitlines() if line.startswith("{")]
+            d = next(e for e in reversed(events) if e.get("type") == "result")
+            spawned = [c["input"].get("subagent_type", "general-purpose") for e in events
+                       if e.get("type") == "assistant" for c in e["message"].get("content", [])
+                       if c.get("type") == "tool_use" and c["name"] == "Agent"]
     except Exception as e:
         d = {"is_error": True, "result": repr(e)[:300]}
     try:
@@ -77,6 +96,8 @@ def run_one(task, model, effort, trial, workdir, out):
         "fails": grade.get("fails") or [k for k, v in grade.get("checks", {}).items() if not v],
         "result": (d.get("result") or "")[:300],
     }
+    if model.startswith("t3."):
+        subprocess.run([T3, "project", "remove", "--force", str(run)], capture_output=True, text=True, timeout=60)
     with lock:
         with open(out, "a") as f:
             f.write(json.dumps(rec) + "\n")
@@ -123,7 +144,7 @@ if __name__ == "__main__":
     out = pathlib.Path(a.out)
     done = {(r["task"][:2], r["model"], r["effort"], r["trial"])
             for r in map(json.loads, out.read_text().splitlines() if out.exists() else [])
-            if not r["is_error"] and r["cost"]}
+            if not r["is_error"] and (r["cost"] or r["model"].startswith("t3."))}
     jobs = [(t, *c.split(":"), i, workdir, a.out)
             for i in range(1, a.trials + 1) for c in a.configs.split(",") for t in a.tasks.split(",")
             if (t[:2], *c.split(":"), i) not in done]
