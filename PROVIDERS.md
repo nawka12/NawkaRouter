@@ -8,7 +8,7 @@ Each cell is that provider's lowest setting whose AA Intelligence Index v5.1 sco
 |---|---|---|---|---|
 | 1. `haiku`: small code tasks with a runnable check | Haiku 5.5 medium · 22 | — | — | V4.1 Flash 1214 @ high · 36 |
 | 2. `sonnet-medium` | Sonnet 5.6 medium · 49 | GPT-6.2 Sol @ high · 51 | Helium @ high · 50 | V4.1 Flash 1214 @ high · 36, as a free first try only |
-| 3. `opus-medium` | Opus 5.6 medium · 59 | GPT-6.3 Astra @ xhigh · 59 | Gemini 4 Neon @ xhigh · 59 | — |
+| 3. `opus-low` | Opus 5.6 low · 59 | GPT-6.3 Astra @ xhigh · 59 | Gemini 4 Neon @ xhigh · 59 | — |
 | 4. `opus-high`, `opus-xhigh` | Opus 5.6 high · 61 / xhigh · 62 | — | — | — |
 | 5. after row 4 failed (a different model family, not a higher score) | `nawka-fable:advisor` if installed (Fable 5.2 high · 58, advice only) | GPT-6.3 Astra @ xhigh · 59 | Gemini 4 Neon @ xhigh · 59 | — |
 
@@ -16,7 +16,7 @@ Each cell is that provider's lowest setting whose AA Intelligence Index v5.1 sco
 - **Gemini (Antigravity):** option `thought_level`. Helium is on every plan; Neon needs Google AI Pro. On a free Google account a small Helium task used about 3% of the weekly quota; AI Pro refreshes every 5 hours. Per AA task: Helium high 6.5 min, Neon xhigh 20 min.
 - **DeepSeek (OpenCode):** option `variant`. Use the free `DeepSeek V4.1 Flash 1214 Free` (zero-retention) first, and the paid `DeepSeek V4.1 Flash 1214` ($0.30/$1.20 per MTok) if the free one is rate-limited.
 - Codex and Gemini stay out of row 1: their quota is metered, and a row-1 job saves little Claude usage ($0.46 per AA task, and far less on a small one). Row 4 has no external model: none reaches 61 below max effort.
-- **Never request:** GPT-6 Luna (24 even at max), GPT-6.1 Terra (47 even at max, under `sonnet-medium`), Gemini Hydrogen (Helium has the same price and scores higher at every level), Gemini 4 Carbon (55 at high, under `opus-medium`), DeepSeek V4 Pro (no v5.1 score), and any max (`effort`, `reasoningEffort` or `variant`; the hook blocks it). Use a model that isn't in the table only when the user asks for it.
+- **Never request:** GPT-6 Luna (24 even at max), GPT-6.1 Terra (47 even at max, under `sonnet-medium`), Gemini Hydrogen (Helium has the same price and scores higher at every level), Gemini 4 Carbon (55 at high, under `opus-low`), DeepSeek V4 Pro (no v5.1 score), and any max (`effort`, `reasoningEffort` or `variant`; the hook blocks it). Use a model that isn't in the table only when the user asks for it.
 - **Local bench (hidden graders):** DeepSeek V4.1 Flash Free @ high passed all 12 runs (t1–t6, two trials each), including the regex engine and the algorithm task; Gemini Helium @ medium passed the 3 it ran (t1–t3). Codex models haven't been run.
 
 ## Setup, once per session
