@@ -8,7 +8,7 @@ A Claude Code plugin that lets your main model hand each task to the cheapest mo
 |---|---|---|
 | Routing policy | `ROUTING.md`, injected by a `SessionStart` hook | Rung table, the break-even rule for choosing a starting rung, a brief template, and the escalation path |
 | Per-prompt nudge | `UserPromptSubmit` hook (one line) | Reminds the model to route before working. Without it, Sonnet knew the policy but still did tasks itself |
-| Rungs | `agents/*.md` | Subagents with the model and effort fixed in frontmatter: `haiku`, `sonnet-medium`, `opus-medium`, `opus-high`, `opus-xhigh` |
+| Rungs | `agents/*.md` | Subagents with the model and effort fixed in frontmatter: `haiku`, `sonnet-medium`, `opus-low`, `opus-high`, `opus-xhigh` |
 | Max guard | `PreToolUse` hook on `Agent` and T3's `delegate_task` | Blocks any spawn that requests max effort (`effort`, `reasoningEffort` or `variant` set to `max`, or `ultrathink`) |
 | Other providers (T3 Code only) | `PROVIDERS.md`, injected only when `T3CODE_THREAD_ID` is set | Maps enabled non-Claude models (ChatGPT via Codex, Gemini via Antigravity, DeepSeek via OpenCode) onto the rungs, so work runs on another provider's quota instead of your Claude limits. See [Other providers](#other-providers-t3-code) |
 | Fable advisor (optional add-on) | `fable/` (separate plugin `nawka-fable`) | Fable 5.2 @ high that advises the main thread on hard calls. It has no access to the codebase. See [Fable advisor](#fable-advisor-optional) |
@@ -67,11 +67,11 @@ T3 Code can run a child agent on another provider's model (`mcp__t3-code__delega
 |---|---|---|---|---|
 | `haiku` (small checked code tasks) | Haiku medium · 22 | — | — | V4.1 Flash @ high · 36 |
 | `sonnet-medium` | Sonnet medium · 49 | GPT-6.2 Sol @ high · 51 | Helium @ high · 50 | Flash, as a free first try |
-| `opus-medium` | Opus medium · 59 | GPT-6.3 Astra @ xhigh · 59 | Gemini 4 Neon @ xhigh · 59 | — |
+| `opus-low` | Opus low · 59 | GPT-6.3 Astra @ xhigh · 59 | Gemini 4 Neon @ xhigh · 59 | — |
 | `opus-high` / `opus-xhigh` | Opus high · 61 / xhigh · 62 | — | — | — |
 | after that fails (different model family) | Fable advisor · 58 (advice only) | Astra @ xhigh · 59 | Gemini 4 Neon @ xhigh · 59 | — |
 
-These scores use the same index version as the tables below. Codex needs a ChatGPT plan, Neon needs Google AI Pro, and Helium works on any Google account. No external model reaches `opus-high` below max effort. Left out: GPT-6 Luna (24 even at max), GPT-6.1 Terra (47 even at max), Gemini Hydrogen (Helium is better at the same price), Gemini 4 Carbon (55 at high, under `opus-medium`) and DeepSeek V4 Pro (no v5.1 score). Codex and Gemini skip the `haiku` row because their quota is metered and a Haiku-tier job saves little Claude usage.
+These scores use the same index version as the tables below. Codex needs a ChatGPT plan, Neon needs Google AI Pro, and Helium works on any Google account. No external model reaches `opus-high` below max effort. Left out: GPT-6 Luna (24 even at max), GPT-6.1 Terra (47 even at max), Gemini Hydrogen (Helium is better at the same price), Gemini 4 Carbon (55 at high, under `opus-low`) and DeepSeek V4 Pro (no v5.1 score). Codex and Gemini skip the `haiku` row because their quota is metered and a Haiku-tier job saves little Claude usage.
 
 The rules the policy adds:
 - **Only enabled providers.** The main model calls `orchestrator_capabilities` once per session and uses only providers that can run cross-provider child tasks. A provider you haven't enabled in T3 is never used, and other Claude instances count as Claude.
@@ -93,20 +93,21 @@ Cost is AA's dollar cost per Intelligence Index task. All scores are from Intell
 
 | Config | Intelligence Index v5.1 | Terminal-Bench 4.1 | $/task | Verdict |
 |---|---|---|---|---|
-| Haiku 5.5 low / med / high / xhigh | 17 / 22 / 26 / 31 | 12.6% / 15.2% / 22.7% / 28.8% | 0.18 / 0.46 / 0.84 / 1.33 | **medium** = `haiku` rung; low below the medium floor; high and xhigh dominated by Sonnet medium |
-| Sonnet 5.6 low | 46 | 46.0% | 0.55 | on the frontier, below the medium floor |
+| Haiku 5.5 low / med / high / xhigh | 17 / 22 / 26 / 31 | 12.6% / 15.2% / 22.7% / 28.8% | 0.18 / 0.46 / 0.84 / 1.33 | **medium** = `haiku` rung; low not worth it (5 points less); high and xhigh dominated by Sonnet medium |
+| Sonnet 5.6 low | 46 | 46.0% | 0.55 | on the frontier but not a rung: checks its work less, 3 points less |
 | Sonnet 5.6 medium | 49 | 52.0% | 0.73 | `sonnet-medium` |
-| Sonnet 5.6 high | 54 | 57.1% | 1.40 | on the frontier but not a rung: Opus medium scores 5 points more for 12% more |
-| Sonnet 5.6 xhigh | 57 | 61.6% | 2.80 | dominated by Opus medium |
-| Opus 5.6 low | 59 | 64.6% | 1.42 | on the frontier, below the medium floor |
-| Opus 5.6 medium / high / xhigh | 59 / 61 / 62 | 66.2% / 67.7% / 68.7% | 1.58 / 2.12 / 3.35 | `opus-medium` / `opus-high` / `opus-xhigh` |
+| Sonnet 5.6 high | 54 | 57.1% | 1.40 | on the frontier but not a rung: Opus low scores 5 points more for $0.02 more |
+| Sonnet 5.6 xhigh | 57 | 61.6% | 2.80 | dominated by Opus low |
+| Opus 5.6 low | 59 | 64.6% | 1.42 | `opus-low` |
+| Opus 5.6 medium | 59 | 66.2% | 1.58 | on the frontier but not a rung: level with low for 11% more |
+| Opus 5.6 high / xhigh | 61 / 62 | 67.7% / 68.7% | 2.12 / 3.35 | `opus-high` / `opus-xhigh` |
 | any max (Haiku / Sonnet / Opus) | 34 / 59 / 65 | 33.3% / 62.6% / 73.2% | 2.28 / 7.82 / 11.37 | banned |
 
-The break-even probabilities in `ROUTING.md` are cost ratios between rungs. Trying the cheaper rung first pays off only if P(it succeeds) > cost(cheap) / cost(next). On AA's long tasks Haiku costs 63% of Sonnet medium, so it isn't worth trying there. On the small checked tasks of the local bench, `haiku` cost 5–21% of `sonnet-medium` (11% over all six), so there it goes first. Sonnet medium costs 34–46% of the Opus rungs on AA and 41–49% on the bench. The ratios between Opus rungs are 63–74% on AA, and `opus-medium` cost 84% of `opus-high` on the bench, so only step down there when you're confident.
+The break-even probabilities in `ROUTING.md` are cost ratios between rungs. Trying the cheaper rung first pays off only if P(it succeeds) > cost(cheap) / cost(next). On AA's long tasks Haiku costs 63% of Sonnet medium, so it isn't worth trying there. On the small checked tasks of the local bench, `haiku` cost 5–21% of `sonnet-medium` (11% over all six), so there it goes first. Sonnet medium costs 51% of `opus-low` and 34% of `opus-high` on AA, and 41% and 41% on the bench. The ratios between Opus rungs are 63–67% on AA. On the bench `opus-low` hasn't run side by side with `opus-high`; the ~83% estimate multiplies Opus medium's 84% of `opus-high` by low's 99% of medium. So only step down there when you're confident.
 
 ### Local bench (`bench/`, hidden graders, ground truth from node-semver, Python `re`, and a verified reference solution)
 
-Run on 2026-12-22 on the current rungs, one trial per cell. All 24 runs passed. Each cell is cost and time:
+Run on 2026-12-22, one trial per cell, before `opus-low` replaced `opus-medium` as a rung. All 24 runs passed. Each cell is cost and time:
 
 | Task | What it tests | `haiku` | `sonnet-medium` | `opus-medium` | `opus-high` |
 |---|---|---|---|---|---|
@@ -139,9 +140,27 @@ Same prompts and hidden graders, run as T3 Code threads (`t3 thread start --wait
 
 For comparison, the Claude configs averaged 90–190 s per run on t1–t5. DeepSeek's free tier costs nothing. Gemini was stopped after three runs. Those three moved a free Google account's weekly Antigravity quota from 63.2% to 72.9% used, about 3 points per 30-second task. That's what the Gemini reserve in `PROVIDERS.md` is for. In one t5 run DeepSeek wrote correct code but its thread never returned, and the runner's 25-minute timeout ended it.
 
-### Low effort: not worth it, so medium is the floor
+### Low effort: only on Opus
 
-Low passed every bench task too (5.5 models), but on Haiku it saved only about $0–0.09 per task. On AA v5.1 low saves $0.28 (Haiku), $0.18 (Sonnet 5.6) and $0.16 (Opus 5.6) per task, and scores 5, 3 and 0.2 points less. Opus 5.6 low is the closest call, nearly level with medium (58.7 vs 58.9, Terminal-Bench 64.6% vs 66.2%), but it saves only 10%. Anthropic also notes that Sonnet 5.6 checks its work less at low, and the rungs have to verify their own work.
+On Haiku and Sonnet, low isn't worth it. On AA v5.1 it saves $0.28 (Haiku) and $0.18 (Sonnet 5.6) per task and scores 5 and 3 points less. Anthropic also notes that Sonnet 5.6 checks its work less at low, and the rungs have to verify their own work.
+
+Opus 5.6 is different: low is nearly level with medium (58.7 vs 58.9, Terminal-Bench 64.6% vs 66.2%) for 10% less, so `opus-low` replaced `opus-medium` as a rung. A headless round on 2026-12-25 (`bench/results/low-5.6.jsonl`, `bench/run.py`) compared it with its neighbours. Each cell is passes and average cost:
+
+| Task | Sonnet medium | Opus low | Opus medium |
+|---|---|---|---|
+| t1 brand color | 9/10, $0.05 | 10/10, $0.09 | 2/2, $0.09 |
+| t2 discount | 2/2, $0.06 | 3/3, $0.08 | 2/2, $0.07 |
+| t3 billing drift | 2/2, $0.05 | 2/2, $0.12 | 2/2, $0.08 |
+| t4 semver | 2/2, $0.29 | 2/2, $0.68 | 2/2, $0.79 |
+| t5 regex | 2/2, $0.46 | 2/2, $1.30 | 2/2, $1.25 |
+| t6 max-k | 1/1, $0.09 | 2/2, $0.18 | 2/2, $0.18 |
+| **all six** | **18/19, $0.99** | **21/21, $2.43** | **12/12, $2.46** |
+
+A second Sonnet t6 run was stopped unfinished after 13 minutes (the first took under a minute) and isn't counted.
+
+On these tasks low cost about the same as medium, so the saving rests on the AA figure. The one Sonnet failure was a dropped space in a CSS line, which the grader counts as a collateral edit. Headless costs aren't comparable with the subagent table above.
+
+`opus-low` doesn't replace `sonnet-medium`: it costs about twice as much, and on well-specified, checkable work a cheap first attempt plus escalation still costs less.
 
 ## Main-session model
 
