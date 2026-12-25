@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | `nawka-fable:advisor` | Fable 5.2 @ high | 58 | ~18 min | second opinion from a different model on a hard call: a design choice, a plan or diff review, a root-cause hypothesis after a rung failed |
 
-On v5.1 the advisor is no longer the strongest model: Opus 5.6 scores 59 at medium, 61 at high and 62 at xhigh, at $1.58–3.35 per task against $11.00 for Fable 5.2 high. Its value is a different model's view, not a higher score, so prefer an Opus rung unless Opus has already failed or is the author of what you want reviewed. Fable xhigh scores 59 and takes 63% longer than high (30.1 vs 18.4 min); max (62, $32.63/task) is banned.
+On v5.1 the advisor is no longer the strongest model: Opus 5.6 scores 59 at low, 61 at high and 62 at xhigh, at $1.44–3.48 per task against $11.00 for Fable 5.2 high. Its value is a different model's view, not a higher score, so prefer an Opus rung unless Opus has already failed or is the author of what you want reviewed. Fable xhigh scores 59 and takes 63% longer than high (30.1 vs 18.4 min); max (62, $32.67/task) is banned.
 
 ## When to ask
 - Before you commit to a design or plan that would be expensive to undo, when an Opus rung or you (as Opus) are still unsure.

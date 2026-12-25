@@ -1,6 +1,6 @@
 ---
 name: opus-high
-description: Opus 5.6 @ high (AA ~$2.12/task). Hard debugging, cross-cutting refactors, subtle algorithms, unclear root causes. Escalation rung after sonnet-medium fails.
+description: Opus 5.6 @ high (AA ~$2.20/task). Hard debugging, cross-cutting refactors, subtle algorithms, unclear root causes. Escalation rung after sonnet-medium fails.
 model: claude-opus-5-6
 effort: high
 ---

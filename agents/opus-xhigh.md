@@ -1,6 +1,6 @@
 ---
 name: opus-xhigh
-description: Opus 5.6 @ xhigh (AA ~$3.35/task), the top rung. Use only after opus-high failed with evidence, or for problems already known to be very hard. If this fails, ask the user. There is no max.
+description: Opus 5.6 @ xhigh (AA ~$3.48/task), the top rung. Use only after opus-high failed with evidence, or for problems already known to be very hard. If this fails, ask the user. There is no max.
 model: claude-opus-5-6
 effort: xhigh
 ---

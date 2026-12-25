@@ -1,6 +1,6 @@
 ---
 name: sonnet-medium
-description: Sonnet 5.6 @ medium (AA ~$0.73/task). Multi-file features and bugs that need judgment but have a clear spec, and code tasks without a runnable check. Escalation rung after haiku fails.
+description: Sonnet 5.6 @ medium (AA ~$0.74/task). Multi-file features and bugs that need judgment but have a clear spec, and code tasks without a runnable check. Escalation rung after haiku fails.
 model: claude-sonnet-5-6
 effort: medium
 ---
